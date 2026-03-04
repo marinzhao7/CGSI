@@ -1,0 +1,3 @@
+# ninja log v5
+0	8308	1704251451550658095	/home/ubuntu/Documents/TriSSA-main/evaluation/extension/adjacency_matrix/build/temp.linux-x86_64-cpython-310/build_adjacency_matrix.o	8fe9ec3b11610658
+0	20105	1704251463347584317	/home/ubuntu/Documents/TriSSA-main/evaluation/extension/adjacency_matrix/build/temp.linux-x86_64-cpython-310/build_adjacency_matrix_kernel.o	658b8b24d5d99858
