@@ -208,7 +208,7 @@ class DINOv2(nn.Module):
 
         assert model_name in DINOV2_ARCHS.keys(), f'Unknown model name {model_name}'
         # self.model = torch.hub.load('facebookresearch/dinov2', model_name)
-        self.model = torch.hub.load('/home/ubuntu-user/zhaorui/CGSI/facebookresearch_dinov2_main',
+        self.model = torch.hub.load('/data/zhaorui/CGSI/facebookresearch_dinov2_main',
                                    model_name, source='local')
         self.num_channels = DINOV2_ARCHS[model_name]
         self.num_trainable_blocks = num_trainable_blocks

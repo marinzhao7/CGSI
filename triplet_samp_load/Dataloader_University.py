@@ -133,7 +133,7 @@ iaa_weather_list = [
     ])
 ]
 
-depth_root = '/home/ubuntu-user/zhaorui/University-Release/depth/train/depth_map'
+depth_root = '/data/zhaorui/Datasets/University-Release/depth/train/depth'
 
 train_weather_transforms = A.OneOf(iaa_weather_list, p=1.0)
 
@@ -275,8 +275,7 @@ class Dataloader_University(Dataset):
         img_path = np.random.choice(img_path, 1)[0]
         img = Image.open(img_path).convert("RGB")
         if name == 'drone':
-            dep_path = os.path.join(depth_root, img_path.split('/')[-2], img_path.split('/')[-1])
-            dep = Image.open(dep_path)
+            dep = os.path.join(depth_root, img_path.split('/')[-2], img_path.split('/')[-1].replace('.jpeg', '.pt'))
             return img, img_path, dep
         return img, img_path
 
@@ -293,7 +292,9 @@ class Dataloader_University(Dataset):
         img, img_path, dep  = self.sample_from_cls("drone", cls_nums)
         img_d = train_weather_transforms(image=np.array(img))['image']
         img_d = self.transforms_drone_street(Image.fromarray(img_d))
-        dep_map = self.transform_depth(dep)
+
+        depth = np.array(torch.load(dep))
+        dep_map = self.transform_depth(image=depth)['image']
 
 
         # name = os.path.basename(img_path).split('.')[0] + '.pth'
@@ -351,7 +352,7 @@ if __name__ == '__main__':
     transform_train_list = {"satellite": transforms.Compose(transform_train_list),
                             "train": transforms.Compose(transform_train_list),
                             'depth': transforms.Compose([transforms.Resize((256, 256), interpolation=3), transforms.ToTensor()])}
-    datasets = Dataloader_University(root="/home/ubuntu-user/zhaorui/University-Release/train",
+    datasets = Dataloader_University(root="/data/zhaorui/Datasets/University-Release/train",
                                      transforms=transform_train_list, names=['satellite', 'drone'])
     samper = Sampler_University(datasets, 16)
     dataloader = DataLoader(datasets, batch_size=8, num_workers=0, sampler=samper, collate_fn=train_collate_fn)

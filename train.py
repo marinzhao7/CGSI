@@ -33,15 +33,16 @@ parser = argparse.ArgumentParser(description='Training')
 
 parser.add_argument('--name', default='multiweather_v1_fusion', type=str, help='output model name')
 parser.add_argument('--dep_w', default=1.0, type=float, help='depth loss weight')
-parser.add_argument('--data_dir', default='/home/ubuntu-user/zhaorui/University-Release/train', type=str,
+parser.add_argument('--data_dir', default='/data/zhaorui/Datasets/University-Release/train', type=str,
                     help='training dir path')
-parser.add_argument('--batchsize', default=16, type=int, help='batchsize')
+parser.add_argument('--batchsize', default=32, type=int, help='batchsize')
 parser.add_argument('--num_epochs', default=120, type=int, help='')
 parser.add_argument('--data_name', default='University_1652', type=str, help='')
 
 parser.add_argument('--pad', default=0, type=int, help='padding')
 parser.add_argument('--h', default=392, type=int, help='height')
 parser.add_argument('--w', default=392, type=int, help='width')
+parser.add_argument('--gpu', default='2', type=str, help='gpu ids, e.g. 0 or 0,1')
 
 parser.add_argument('--erasing_p', default=0, type=float, help='Random Erasing probability, in [0,1]')
 parser.add_argument('--color_jitter', action='store_true', help='use color jitter in training')
@@ -71,7 +72,14 @@ parser.add_argument('--sphere', action='store_true', help='use sphere loss')
 opt = parser.parse_args()
 
 # 设置 GPU
-torch.cuda.set_device(0)
+import os
+os.environ['CUDA_VISIBLE_DEVICES'] = opt.gpu
+gpu_ids = [int(i) for i in opt.gpu.split(',')]
+if len(gpu_ids) > 1:
+    print(f"Using GPUs: {gpu_ids}")
+else:
+    print(f"Using GPU: {gpu_ids[0]}")
+
 cudnn.benchmark = True
 setup_seed()
 
@@ -309,6 +317,10 @@ if __name__ == '__main__':
         class_num=opt.nclasses
     )
     print(model)
+
+    if len(gpu_ids) > 1:
+        model = nn.DataParallel(model)
+    model = model.cuda()
     # optimizer_ft = torch.optim.AdamW(
     #     model.parameters(),
     #     lr=6e-5,
@@ -352,4 +364,4 @@ if __name__ == '__main__':
     with open('%s/opts.yaml' % dir_name, 'w') as fp:
         yaml.dump(vars(opt), fp, default_flow_style=False)
 
-    model = train_model(model.cuda(), criterion, optimizer_ft, exp_lr_scheduler, num_epochs=opt.num_epochs)  # 调用训练函数
+    model = train_model(model, criterion, optimizer_ft, exp_lr_scheduler, num_epochs=opt.num_epochs)  # 调用训练函数

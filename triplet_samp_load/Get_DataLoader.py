@@ -9,6 +9,7 @@ import torch
 
 import numpy as np
 import albumentations as A
+import cv2
 from albumentations.pytorch import ToTensorV2
 from albumentations.core.transforms_interface import ImageOnlyTransform
 import imgaug.augmenters as iaa
@@ -164,10 +165,9 @@ def get_data_loader(h, w, pad, erasing_p, color_jitter, DA, data_dir, sample_num
         transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
     ]
 
-    transform_depth_list = [
-        transforms.Resize((32, 32), interpolation=3),
-        transforms.ToTensor()
-    ]
+    transform_depth_list = A.Compose([A.Resize(32, 32, interpolation=cv2.INTER_LINEAR_EXACT, p=1.0),
+                                        ToTensorV2(),
+                                    ])
 
     # 是否添加随机擦除的数据增强方法
     if erasing_p > 0:
@@ -189,7 +189,7 @@ def get_data_loader(h, w, pad, erasing_p, color_jitter, DA, data_dir, sample_num
         'train': transforms.Compose(transform_train_list),
         'satellite': transforms.Compose(transform_satellite_list),
         'street': transforms.Compose(street_transform_train_list),
-        'depth': transforms.Compose(transform_depth_list)
+        'depth': transform_depth_list
     }
 
     # 生成数据地址 添加数据增强 并生成字典 drone 换成 street

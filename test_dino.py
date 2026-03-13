@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 
 from __future__ import print_function, division
+import os
+# set environment early for external libraries
+os.environ['CUDA_VISIBLE_DEVICES'] = '1'
 
 import argparse
 import torch
@@ -12,7 +15,6 @@ from torchvision import datasets, transforms
 import time
 import scipy.io
 import yaml
-import os
 from tools.utils import which_view, get_id, extract_feature_dino, load_dino_network
 from typing import Literal
 from dino_extract import DinoV2ExtractFeatures
@@ -26,7 +28,7 @@ from Dino_models.helper import VPRModel
 parser = argparse.ArgumentParser(description='Training')
 
 # 获取测试集地址
-parser.add_argument('--test_dir', default='/home/ubuntu-user/zhaorui/University-Release/test', type=str, help='test data path')
+parser.add_argument('--test_dir', default='/data/zhaorui/Datasets/University-Release/test', type=str, help='test data path')
 # 输出模型的名字
 parser.add_argument('--name', default='multiweather1.0', type=str, help='save model path')
 # 测试使用的 batchsize 大小
@@ -43,13 +45,22 @@ parser.add_argument('--re_rank', default=1, type=int, help='1表示使用 0表�
 # 是否chose epoch to test
 parser.add_argument('--epoch', default='last', help='chose epoch to test or the final epoch')
 parser.add_argument('--classes', default=701, type=int, help='num classes')
+parser.add_argument('--gpu', default='0', type=str, help='gpu ids, e.g. 0 or 0,1')
 
 opt = parser.parse_args()
 re_rank = opt.re_rank
 test_dir = opt.test_dir
 
-# 设置 GPU
-torch.cuda.set_device(0)
+# parse list of provided ids (these are indices in CUDA_VISIBLE_DEVICES)
+gpu_ids = [i.strip() for i in opt.gpu.split(',') if i.strip()!='']
+if len(gpu_ids) > 1:
+    print(f"Using GPUs: {gpu_ids}")
+else:
+    print(f"Using GPU: {gpu_ids[0]}")
+
+# after setting CUDA_VISIBLE_DEVICES, torch devices start at 0
+torch.cuda.set_device(0)  # always point to the first visible GPU
+
 cudnn.benchmark = True
 use_gpu = torch.cuda.is_available()
 
@@ -128,7 +139,11 @@ if __name__ == "__main__":
                 # 'channel': 768,
             },
             class_num=opt.classes
-        ).cuda().eval()
+        )
+        if len(gpu_ids) > 1:
+            # DataParallel expects device ids relative to visible devices
+            extractor = nn.DataParallel(extractor, device_ids=list(range(len(gpu_ids))))
+        extractor = extractor.cuda().eval()
 
         # load trained pth
         extractor = load_dino_network(opt, extractor)
@@ -139,8 +154,8 @@ if __name__ == "__main__":
             import sys
             import numpy as np
             import torchvision
-            ipath = '/home/ubuntu-user/zhaorui/University-Release/train/drone/0839/image-01.jpeg'
-            ipath_t = '/home/ubuntu-user/zhaorui/University-Release/test/gallery_drone/0000/image-01.jpeg'
+            ipath = '/data/zhaorui/Datasets/University-Release/train/drone/0839/image-01.jpeg'
+            ipath_t = '/data/zhaorui/Datasets/University-Release/test/gallery_drone/0000/image-01.jpeg'
             def save_depth_map(root, sdir):
                 s_path = f'checkpoints/{opt.name}/{sdir}'
                 if not os.path.isdir(s_path):
